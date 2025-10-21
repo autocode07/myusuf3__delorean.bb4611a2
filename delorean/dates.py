@@ -247,9 +247,6 @@ class Delorean(object):
     def __ge__(self, other):
         return self.epoch >= other.epoch
 
-    def __le__(self, other):
-        return self.epoch <= other.epoch
-
     def __ne__(self, other):
         return not self == other
 
@@ -393,13 +390,6 @@ class Delorean(object):
         return self._dt.replace(tzinfo=None)
 
     @classmethod
-    def now(cls, timezone=None):
-        if timezone:
-            return cls(timezone=timezone)
-        else:
-            return cls(timezone=get_localzone())
-
-    @classmethod
     def utcnow(cls):
         return cls()
 
@@ -510,26 +500,6 @@ class Delorean(object):
         now_sec = pytz.utc.normalize(self._dt)
         delta_sec = now_sec - epoch_sec
         return get_total_second(delta_sec)
-
-    @property
-    def date(self):
-        """
-        Returns the actual date object associated with
-        the Delorean object.
-
-        .. testsetup::
-
-            from datetime import datetime
-            from delorean import Delorean
-
-        .. doctest::
-
-            >>> d = Delorean(datetime(2015, 1, 1, 12, 15), timezone='US/Pacific')
-            >>> d.date
-            datetime.date(2015, 1, 1)
-
-        """
-        return self._dt.date()
 
     @property
     def datetime(self):
