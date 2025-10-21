@@ -81,12 +81,6 @@ def move_datetime_namedday(dt, direction, unit):
             delta_days = target_day - current_day
         else:
             delta_days = (target_day - current_day) + TOTAL_DAYS
-    elif direction == 'last':
-
-        if current_day <= target_day:
-            delta_days = (current_day - target_day) + TOTAL_DAYS
-        else:
-            delta_days = current_day - target_day
 
     delta = relativedelta(days=+delta_days)
     return _move_datetime(dt, direction, delta)
