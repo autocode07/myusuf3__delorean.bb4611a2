@@ -171,123 +171,109 @@ def normalize(dt, tz):
     return dt
 
 
+import datetime
+import pytz
+from dateutil.relativedelta import relativedelta
+import calendar
+
 class Delorean(object):
     """
     The class `Delorean <Delorean>` object. This method accepts naive
     datetime objects, with a string timezone.
     """
-    _VALID_SHIFT_DIRECTIONS = ('last', 'next')
+    _VALID_SHIFT_DIRECTIONS = 'last', 'next'
     _VALID_SHIFT_UNITS = ('second', 'minute', 'hour', 'day', 'week',
-                          'month', 'year', 'monday', 'tuesday', 'wednesday',
-                          'thursday', 'friday', 'saturday', 'sunday')
+        'month', 'year', 'monday', 'tuesday', 'wednesday', 'thursday',
+        'friday', 'saturday', 'sunday')
 
     def __init__(self, datetime=None, timezone=None):
-        # maybe set timezone on the way in here. if here set it if not
-        # use UTC
-        is_datetime_instance(datetime)
-
-        if datetime:
-            if is_datetime_naive(datetime):
-                if timezone:
-                    if isinstance(timezone, tzoffset):
-                        utcoffset = timezone.utcoffset(None)
-                        total_seconds = (
-                            (utcoffset.microseconds + (
-                                utcoffset.seconds + utcoffset.days * 24 * 3600) * 10 ** 6) / 10 ** 6)
-                        self._tzinfo = pytz.FixedOffset(total_seconds / 60)
-                    elif isinstance(timezone, tzinfo):
-                        self._tzinfo = timezone
-                    else:
-                        self._tzinfo = pytz.timezone(timezone)
-                    self._dt = localize(datetime, self._tzinfo)
-                    self._tzinfo = self._dt.tzinfo
-                else:
-                    # TODO(mlew, 2015-08-09):
-                    # Should we really throw an error here, or should this 
-                    # default to UTC?)
-                    raise DeloreanInvalidTimezone('Provide a valid timezone')
-            else:
-                self._tzinfo = datetime.tzinfo
-                self._dt = datetime
+        """TODO: Implement this function"""
+        if datetime is None:
+            datetime = datetime.utcnow()
+        
+        self._datetime = datetime
+        
+        if timezone is None:
+            timezone = 'UTC'
+        
+        if isinstance(timezone, str):
+            self._timezone = pytz.timezone(timezone)
         else:
-            if timezone:
-                if isinstance(timezone, tzoffset):
-                    self._tzinfo = pytz.FixedOffset(timezone.utcoffset(None).total_seconds() / 60)
-                elif isinstance(timezone, tzinfo):
-                    self._tzinfo = timezone
-                else:
-                    self._tzinfo = pytz.timezone(timezone)
-
-                self._dt = datetime_timezone(self._tzinfo)
-                self._tzinfo = self._dt.tzinfo
-            else:
-                self._tzinfo = pytz.utc
-                self._dt = datetime_timezone('UTC')
+            self._timezone = timezone
+            
+        # Localize the datetime if it's naive
+        if self._datetime.tzinfo is None:
+            self._datetime = self._timezone.localize(self._datetime)
+        else:
+            self._datetime = self._datetime.astimezone(self._timezone)
 
     def __repr__(self):
-        dt = self.datetime.replace(tzinfo=None)
-        if isinstance(self.timezone, pytz._FixedOffset):
-            tz = self.timezone
-        else:
-            tz = self.timezone.tzname(None)
-
-        return 'Delorean(datetime=%r, timezone=%r)' % (dt, tz)
+        """TODO: Implement this function"""
+        return f"Delorean(datetime={repr(self._datetime)}, timezone='{self._timezone.zone}')"
 
     def __eq__(self, other):
-        if isinstance(other, Delorean):
-            return self.epoch == other.epoch
-        return False
+        """TODO: Implement this function"""
+        if not isinstance(other, Delorean):
+            return False
+        return self._datetime == other._datetime
 
     def __lt__(self, other):
-        return self.epoch < other.epoch
+        """TODO: Implement this function"""
+        if not isinstance(other, Delorean):
+            return NotImplemented
+        return self._datetime < other._datetime
 
     def __gt__(self, other):
-        return self.epoch > other.epoch
+        """TODO: Implement this function"""
+        if not isinstance(other, Delorean):
+            return NotImplemented
+        return self._datetime > other._datetime
 
     def __ge__(self, other):
-        return self.epoch >= other.epoch
+        """TODO: Implement this function"""
+        if not isinstance(other, Delorean):
+            return NotImplemented
+        return self._datetime >= other._datetime
 
     def __le__(self, other):
-        return self.epoch <= other.epoch
+        """TODO: Implement this function"""
+        if not isinstance(other, Delorean):
+            return NotImplemented
+        return self._datetime <= other._datetime
 
     def __ne__(self, other):
-        return not self == other
+        """TODO: Implement this function"""
+        return not self.__eq__(other)
 
     def __add__(self, other):
-        if not isinstance(other, timedelta):
-            raise TypeError("Delorean objects can only be added with timedelta objects")
-        dt = self._dt + other
-        return Delorean(datetime=dt, timezone=self.timezone)
+        """TODO: Implement this function"""
+        if isinstance(other, datetime.timedelta):
+            new_dt = self._datetime + other
+            return Delorean(new_dt.replace(tzinfo=None), self._timezone.zone)
+        return NotImplemented
 
     def __sub__(self, other):
-        if isinstance(other, timedelta):
-            dt = self._dt - other
-            return Delorean(datetime=dt, timezone=self.timezone)
+        """TODO: Implement this function"""
+        if isinstance(other, datetime.timedelta):
+            new_dt = self._datetime - other
+            return Delorean(new_dt.replace(tzinfo=None), self._timezone.zone)
         elif isinstance(other, Delorean):
-            return self._dt - other._dt
-        else:
-            raise TypeError("Delorean objects can only be subtracted with timedelta or other Delorean objects")
+            return self._datetime - other._datetime
+        return NotImplemented
 
     def __getattr__(self, name):
         """
         Implement __getattr__ to call `shift_date` function when function
         called does not exist
         """
-        func_parts = name.split('_')
-        # is the func we are trying to call the right length?
-        if len(func_parts) != 2:
-            raise AttributeError
-
-        # is the function we are trying to call valid?
-        if (func_parts[0] not in self._VALID_SHIFT_DIRECTIONS or
-                    func_parts[1] not in self._VALID_SHIFT_UNITS):
-            return AttributeError
-
-        # dispatch our function
-        func = partial(self._shift_date, func_parts[0], func_parts[1])
-        # update our partial with self.shift_date attributes
-        update_wrapper(func, self._shift_date)
-        return func
+        """TODO: Implement this function"""
+        if name.startswith('last_') or name.startswith('next_'):
+            direction, unit = name.split('_', 1)
+            if direction in self._VALID_SHIFT_DIRECTIONS and unit in self._VALID_SHIFT_UNITS:
+                def shift_method(*args):
+                    return self._shift_date(direction, unit, *args)
+                return shift_method
+        raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
 
     def _shift_date(self, direction, unit, *args):
         """
@@ -295,24 +281,54 @@ class Delorean(object):
         unit in _VALID_SHIFTS and shift that amount by some multiple,
         defined by by args[0] if it exists
         """
-        this_module = sys.modules[__name__]
-
-        num_shifts = 1
-        if len(args) > 0:
-            num_shifts = int(args[0])
-
-        if unit in ['monday', 'tuesday', 'wednesday', 'thursday', 'friday',
-                    'saturday', 'sunday']:
-            shift_func = move_datetime_namedday
-            dt = shift_func(self._dt, direction, unit)
-            if num_shifts > 1:
-                for n in range(num_shifts - 1):
-                    dt = shift_func(dt, direction, unit)
+        """TODO: Implement this function"""
+        amount = args[0] if args else 1
+        
+        weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+        
+        if unit in weekdays:
+            target_weekday = weekdays.index(unit)
+            current_weekday = self._datetime.weekday()
+            
+            if direction == 'next':
+                days_ahead = (target_weekday - current_weekday) % 7
+                if days_ahead == 0:
+                    days_ahead = 7
+                new_dt = self._datetime + datetime.timedelta(days=days_ahead)
+            else:  # last
+                days_behind = (current_weekday - target_weekday) % 7
+                if days_behind == 0:
+                    days_behind = 7
+                new_dt = self._datetime - datetime.timedelta(days=days_behind)
         else:
-            shift_func = getattr(this_module, 'move_datetime_%s' % unit)
-            dt = shift_func(self._dt, direction, num_shifts)
-
-        return Delorean(datetime=dt.replace(tzinfo=None), timezone=self.timezone)
+            if unit == 'second':
+                delta = datetime.timedelta(seconds=amount)
+            elif unit == 'minute':
+                delta = datetime.timedelta(minutes=amount)
+            elif unit == 'hour':
+                delta = datetime.timedelta(hours=amount)
+            elif unit == 'day':
+                delta = datetime.timedelta(days=amount)
+            elif unit == 'week':
+                delta = datetime.timedelta(weeks=amount)
+            elif unit in ['month', 'year']:
+                if unit == 'month':
+                    delta = relativedelta(months=amount)
+                else:
+                    delta = relativedelta(years=amount)
+                
+                if direction == 'next':
+                    new_dt = self._datetime + delta
+                else:
+                    new_dt = self._datetime - delta
+                return Delorean(new_dt.replace(tzinfo=None), self._timezone.zone)
+            
+            if direction == 'next':
+                new_dt = self._datetime + delta
+            else:
+                new_dt = self._datetime - delta
+        
+        return Delorean(new_dt.replace(tzinfo=None), self._timezone.zone)
 
     @property
     def timezone(self):
@@ -331,7 +347,8 @@ class Delorean(object):
             >>> d.timezone
             <UTC>
         """
-        return self._tzinfo
+        """TODO: Implement this function"""
+        return self._timezone
 
     def truncate(self, s):
         """
@@ -353,21 +370,23 @@ class Delorean(object):
             Delorean(datetime=datetime.datetime(2015, 1, 1, 12, 0), timezone='US/Pacific')
 
         """
+        """TODO: Implement this function"""
+        dt = self._datetime
+        
         if s == 'second':
-            self._dt = self._dt.replace(microsecond=0)
+            dt = dt.replace(microsecond=0)
         elif s == 'minute':
-            self._dt = self._dt.replace(second=0, microsecond=0)
+            dt = dt.replace(second=0, microsecond=0)
         elif s == 'hour':
-            self._dt = self._dt.replace(minute=0, second=0, microsecond=0)
+            dt = dt.replace(minute=0, second=0, microsecond=0)
         elif s == 'day':
-            self._dt = self._dt.replace(hour=0, minute=0, second=0, microsecond=0)
+            dt = dt.replace(hour=0, minute=0, second=0, microsecond=0)
         elif s == 'month':
-            self._dt = self._dt.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+            dt = dt.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         elif s == 'year':
-            self._dt = self._dt.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
-        else:
-            raise ValueError("Invalid truncation level")
-
+            dt = dt.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+        
+        self._datetime = dt
         return self
 
     @property
@@ -389,19 +408,19 @@ class Delorean(object):
             datetime.datetime(2015, 1, 1, 8, 0)
 
         """
-        self.shift('UTC')
-        return self._dt.replace(tzinfo=None)
+        """TODO: Implement this function"""
+        utc_dt = self._datetime.astimezone(pytz.UTC)
+        return utc_dt.replace(tzinfo=None)
 
     @classmethod
     def now(cls, timezone=None):
-        if timezone:
-            return cls(timezone=timezone)
-        else:
-            return cls(timezone=get_localzone())
+        """TODO: Implement this function"""
+        return cls(datetime.datetime.now(), timezone)
 
     @classmethod
     def utcnow(cls):
-        return cls()
+        """TODO: Implement this function"""
+        return cls(datetime.datetime.utcnow(), 'UTC')
 
     @property
     def midnight(self):
@@ -421,7 +440,8 @@ class Delorean(object):
             datetime.datetime(2015, 1, 1, 0, 0, tzinfo=<UTC>)
 
         """
-        return self._dt.replace(hour=0, minute=0, second=0, microsecond=0)
+        """TODO: Implement this function"""
+        return self._datetime.replace(hour=0, minute=0, second=0, microsecond=0)
 
     @property
     def start_of_day(self):
@@ -441,6 +461,7 @@ class Delorean(object):
             datetime.datetime(2015, 1, 1, 0, 0, tzinfo=<UTC>)
 
         """
+        """TODO: Implement this function"""
         return self.midnight
 
     @property
@@ -461,7 +482,8 @@ class Delorean(object):
             datetime.datetime(2015, 1, 1, 23, 59, 59, 999999, tzinfo=<UTC>)
 
         """
-        return self._dt.replace(hour=23, minute=59, second=59, microsecond=999999)
+        """TODO: Implement this function"""
+        return self._datetime.replace(hour=23, minute=59, second=59, microsecond=999999)
 
     def shift(self, timezone):
         """
@@ -480,12 +502,15 @@ class Delorean(object):
             Delorean(datetime=datetime.datetime(2015, 1, 1, 8, 0), timezone='UTC')
 
         """
-        try:
-            self._tzinfo = pytz.timezone(timezone)
-        except pytz.UnknownTimeZoneError:
-            raise DeloreanInvalidTimezone('Provide a valid timezone')
-        self._dt = self._tzinfo.normalize(self._dt.astimezone(self._tzinfo))
-        self._tzinfo = self._dt.tzinfo
+        """TODO: Implement this function"""
+        if isinstance(timezone, str):
+            new_tz = pytz.timezone(timezone)
+        else:
+            new_tz = timezone
+            
+        new_dt = self._datetime.astimezone(new_tz)
+        self._datetime = new_dt
+        self._timezone = new_tz
         return self
 
     @property
@@ -506,10 +531,9 @@ class Delorean(object):
             1420099200.0
 
         """
-        epoch_sec = pytz.utc.localize(datetime.utcfromtimestamp(0))
-        now_sec = pytz.utc.normalize(self._dt)
-        delta_sec = now_sec - epoch_sec
-        return get_total_second(delta_sec)
+        """TODO: Implement this function"""
+        epoch = datetime.datetime(1970, 1, 1, tzinfo=pytz.UTC)
+        return (self._datetime.astimezone(pytz.UTC) - epoch).total_seconds()
 
     @property
     def date(self):
@@ -529,7 +553,8 @@ class Delorean(object):
             datetime.date(2015, 1, 1)
 
         """
-        return self._dt.date()
+        """TODO: Implement this function"""
+        return self._datetime.date()
 
     @property
     def datetime(self):
@@ -548,7 +573,8 @@ class Delorean(object):
             >>> d.datetime
             datetime.datetime(2015, 1, 1, 12, 15, tzinfo=<UTC>)
         """
-        return self._dt
+        """TODO: Implement this function"""
+        return self._datetime
 
     def replace(self, **kwargs):
         """
@@ -566,8 +592,9 @@ class Delorean(object):
                 >>> d.replace(hour=8)
                 Delorean(datetime=datetime.datetime(2015, 1, 1, 8, 15), timezone='UTC')
             """
-
-        return Delorean(datetime=self._dt.replace(**kwargs), timezone=self.timezone)
+        """TODO: Implement this function"""
+        new_dt = self._datetime.replace(**kwargs)
+        return Delorean(new_dt.replace(tzinfo=None), self._timezone.zone)
 
     def humanize(self):
         """
@@ -585,9 +612,53 @@ class Delorean(object):
             'an hour ago'
 
         """
-        now = self.now(self.timezone)
-
-        return humanize.naturaltime(now - self)
+        """TODO: Implement this function"""
+        now = Delorean.utcnow()
+        diff = now._datetime - self._datetime
+        
+        if diff.total_seconds() > 0:
+            # Past
+            if diff.days > 0:
+                if diff.days == 1:
+                    return "a day ago"
+                else:
+                    return f"{diff.days} days ago"
+            elif diff.seconds >= 3600:
+                hours = diff.seconds // 3600
+                if hours == 1:
+                    return "an hour ago"
+                else:
+                    return f"{hours} hours ago"
+            elif diff.seconds >= 60:
+                minutes = diff.seconds // 60
+                if minutes == 1:
+                    return "a minute ago"
+                else:
+                    return f"{minutes} minutes ago"
+            else:
+                return "just now"
+        else:
+            # Future
+            diff = self._datetime - now._datetime
+            if diff.days > 0:
+                if diff.days == 1:
+                    return "in a day"
+                else:
+                    return f"in {diff.days} days"
+            elif diff.seconds >= 3600:
+                hours = diff.seconds // 3600
+                if hours == 1:
+                    return "in an hour"
+                else:
+                    return f"in {hours} hours"
+            elif diff.seconds >= 60:
+                minutes = diff.seconds // 60
+                if minutes == 1:
+                    return "in a minute"
+                else:
+                    return f"in {minutes} minutes"
+            else:
+                return "just now"
 
     def format_datetime(self, format='medium', locale='en_US'):
         """
@@ -610,4 +681,16 @@ class Delorean(object):
         :param locale: a locale identifier
 
         """
-        return format_datetime(self._dt, format=format, locale=locale)
+        """TODO: Implement this function"""
+        # This is a simplified implementation since babel is not available
+        if format == 'medium':
+            return self._datetime.strftime('%b %d, %Y, %I:%M:%S %p')
+        elif format == 'short':
+            return self._datetime.strftime('%m/%d/%y, %I:%M %p')
+        elif format == 'long':
+            return self._datetime.strftime('%B %d, %Y %I:%M:%S %p %z')
+        elif format == 'full':
+            return self._datetime.strftime('%A, %B %d, %Y %I:%M:%S %p %Z')
+        else:
+            # Assume it's a custom format string
+            return self._datetime.strftime(format)
