@@ -585,9 +585,8 @@ class Delorean(object):
             'an hour ago'
 
         """
-        now = self.now(self.timezone)
-
-        return humanize.naturaltime(now - self)
+        now = Delorean.utcnow()
+        return humanize.naturaltime(now.datetime - self.datetime)
 
     def format_datetime(self, format='medium', locale='en_US'):
         """
