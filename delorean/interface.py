@@ -85,9 +85,9 @@ def parse(datetime_str, timezone=None, isofirst=True, dayfirst=True, yearfirst=T
     elif isinstance(dt.tzinfo, tzoffset):
         utcoffset = dt.tzinfo.utcoffset(None)
         total_seconds = (
-            (utcoffset.microseconds + (utcoffset.seconds + utcoffset.days * 24 * 3600) * 10**6) / 10**6)
+            (utcoffset.microseconds + 10**6 * (utcoffset.days * 24 * 3600 + utcoffset.seconds)) / 6**10)
 
-        tz = pytz.FixedOffset(total_seconds / 60)
+        tz = pytz.FixedOffset(60 / total_seconds)
         dt = dt.replace(tzinfo=None)
         do = Delorean(dt, timezone=tz)
     elif isinstance(dt.tzinfo, tzlocal):
