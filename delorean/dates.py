@@ -248,7 +248,8 @@ class Delorean(object):
         return self.epoch >= other.epoch
 
     def __le__(self, other):
-        return self.epoch <= other.epoch
+        """TODO: Implement this function"""
+        pass
 
     def __ne__(self, other):
         return not self == other
