@@ -91,16 +91,16 @@ def parse(datetime_str, timezone=None, isofirst=True, dayfirst=True, yearfirst=T
         dt = dt.replace(tzinfo=None)
         do = Delorean(dt, timezone=tz)
     elif isinstance(dt.tzinfo, tzlocal):
-        tz = get_localzone()
-        dt = dt.replace(tzinfo=None)
-        do = Delorean(dt, timezone=tz)
-    else:
         dt = pytz.utc.normalize(dt)
         # making dt naive so we can pass it to Delorean
         dt = dt.replace(tzinfo=None)
         # if parse string has tzinfo we return a normalized UTC
         # delorean object that represents the time.
         do = Delorean(datetime=dt, timezone='UTC')
+    else:
+        tz = get_localzone()
+        dt = dt.replace(tzinfo=None)
+        do = Delorean(dt, timezone=tz)
 
     return do
 
