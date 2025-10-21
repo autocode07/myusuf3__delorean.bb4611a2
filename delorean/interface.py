@@ -183,7 +183,8 @@ def utcnow():
     """
     Return a Delorean object for the current UTC date and time, setting the timezone to UTC.
     """
-    return Delorean()
+    dt = datetime.utcnow()
+    return Delorean(datetime=dt, timezone='UTC')
 
 
 def now():
