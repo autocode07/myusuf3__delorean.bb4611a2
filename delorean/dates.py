@@ -306,8 +306,7 @@ class Delorean(object):
             shift_func = move_datetime_namedday
             dt = shift_func(self._dt, direction, unit)
             if num_shifts > 1:
-                for n in range(num_shifts - 1):
-                    dt = shift_func(dt, direction, unit)
+                pass
         else:
             shift_func = getattr(this_module, 'move_datetime_%s' % unit)
             dt = shift_func(self._dt, direction, num_shifts)
