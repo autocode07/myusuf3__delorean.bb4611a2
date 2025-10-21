@@ -424,6 +424,7 @@ class Delorean(object):
         return self._dt.replace(hour=0, minute=0, second=0, microsecond=0)
 
     @property
+    @property
     def start_of_day(self):
         """
         Returns the start of the day for datetime assoicated
@@ -441,7 +442,7 @@ class Delorean(object):
             datetime.datetime(2015, 1, 1, 0, 0, tzinfo=<UTC>)
 
         """
-        return self.midnight
+        return self._dt.replace(hour=0, minute=0, second=0, microsecond=0)
 
     @property
     def end_of_day(self):
