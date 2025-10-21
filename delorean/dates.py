@@ -260,13 +260,8 @@ class Delorean(object):
         return Delorean(datetime=dt, timezone=self.timezone)
 
     def __sub__(self, other):
-        if isinstance(other, timedelta):
-            dt = self._dt - other
-            return Delorean(datetime=dt, timezone=self.timezone)
-        elif isinstance(other, Delorean):
-            return self._dt - other._dt
-        else:
-            raise TypeError("Delorean objects can only be subtracted with timedelta or other Delorean objects")
+        """TODO: Implement this function"""
+        pass
 
     def __getattr__(self, name):
         """
