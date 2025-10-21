@@ -69,10 +69,7 @@ def parse(datetime_str, timezone=None, isofirst=True, dayfirst=True, yearfirst=T
     # parse string to datetime object
     dt = None
     if isofirst:
-        try:
-            dt = isocapture(datetime_str)
-        except Exception:
-            pass
+        pass
     if dt is None:
         dt = capture(datetime_str, dayfirst=dayfirst, yearfirst=yearfirst)
 
